@@ -3,122 +3,329 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Print Pro | Custom Fabrication</title>
+    <title>JV 3D | Client Portal</title>
+   
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+   
     <style>
-        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; }
-        body { font-family: 'Inter', system-ui, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-        .card { background: white; width: 100%; max-width: 450px; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); margin: 1rem; }
-        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; text-align: center; color: var(--primary); }
-        p { font-size: 0.9rem; color: #64748b; margin-bottom: 1.5rem; text-align: center; }
-        input, textarea { width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
-        button { width: 100%; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
-        button:hover { opacity: 0.9; }
-        .hidden { display: none; }
-        #sig-canvas { border: 2px dashed #cbd5e1; border-radius: 8px; margin-bottom: 1rem; width: 100%; height: 200px; background: #fff; touch-action: none; }
-        .status-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: bold; background: #dcfce7; color: #166534; margin-bottom: 1rem; }
+        /* DARK THEME SETTINGS */
+        :root {
+            --primary: #0ea5e9;
+            --primary-hover: #0284c7;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+       
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+       
+        /* HEADER & LOGO */
+        header {
+            width: 100%;
+            max-width: 800px;
+            padding: 1.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-sizing: border-box;
+        }
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--text);
+        }
+        .logo-container img {
+            height: 50px; /* Adjust this if your logo looks too big or small */
+            object-fit: contain;
+        }
+       
+        .card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            margin: 1rem;
+            box-sizing: border-box;
+        }
+       
+        h2 { margin-top: 0; color: var(--text); }
+        p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
+       
+        input, textarea {
+            width: 100%;
+            padding: 0.8rem;
+            margin-bottom: 1rem;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        input:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+       
+        button {
+            width: 100%;
+            padding: 0.8rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 0.5rem;
+        }
+        button:hover { background: var(--primary-hover); }
+       
+        .btn-secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-secondary:hover { background: var(--border); }
+       
+        .hidden { display: none !important; }
+       
+        /* DASHBOARD STYLES */
+        .order-item {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .order-info strong { display: block; font-size: 1.1rem; margin-bottom: 4px; }
+        .order-info span { color: var(--text-muted); font-size: 0.85rem; }
+       
+        /* STATUS BADGES */
+        .badge { padding: 6px 12px; border-radius: 99px; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; }
+        .badge.pending { background: #334155; color: #f8fafc; }
+        .badge.accepted { background: #166534; color: #4ade80; cursor: pointer; border: 1px solid #4ade80; animation: pulse 2s infinite; }
+        .badge.finalized { background: #1e3a8a; color: #60a5fa; }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+        }
+       
+        #sig-canvas { border: 2px dashed var(--border); border-radius: 8px; margin-bottom: 1rem; width: 100%; height: 200px; background: #fff; touch-action: none; }
     </style>
 </head>
 <body>
 
-<div class="card">
-    <h1>3D Print Pro</h1>
-   
-    <div id="check-section">
-        <p>Enter your email to start a new order or check status.</p>
-        <input type="email" id="user-email" placeholder="yourname@email.com">
-        <button onclick="checkStatus()">Enter Portal</button>
+<header>
+    <div class="logo-container">
+        <img src="logo.png" alt="JV 3D Logo" onerror="this.style.display='none'">
+        JV 3D
     </div>
+    <button id="logout-btn" class="btn-secondary hidden" style="width: auto; padding: 0.5rem 1rem;" onclick="logout()">Logout</button>
+</header>
 
-    <div id="request-section" class="hidden">
-        <p>Tell us about your project. We'll send a quote shortly.</p>
-        <input type="text" id="cust-name" placeholder="Full Name">
-        <textarea id="cust-details" rows="4" placeholder="Model dimensions, material (PLA/PETG), infill %..."></textarea>
-        <button onclick="submitNewOrder()">Submit Request</button>
-    </div>
+<div id="auth-section" class="card">
+    <h2>Client Portal</h2>
+    <p>Sign in to view your 3D printing projects or create an account to start a new quote.</p>
+    <input type="email" id="auth-email" placeholder="Email Address">
+    <input type="password" id="auth-password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <button onclick="register()" class="btn-secondary">Create Account</button>
+</div>
 
-    <div id="signature-section" class="hidden">
-        <div class="status-badge">Quote Accepted!</div>
-        <p>Please sign below to confirm your order and begin production.</p>
-        <canvas id="sig-canvas"></canvas>
-        <button onclick="saveSignature()">Confirm & Sign</button>
-        <button onclick="signaturePad.clear()" style="background: none; color: #64748b; margin-top: 5px; font-size: 0.8rem;">Clear Signature</button>
-    </div>
+<div id="dashboard-section" class="card hidden">
+    <h2>Your Projects</h2>
+    <div id="order-list">
+        </div>
+    <hr style="border-color: var(--border); margin: 1.5rem 0;">
+    <button onclick="showSection('request-section')">+ Start New Order</button>
+</div>
 
-    <div id="final-section" class="hidden">
-        <div class="status-badge">Printing in Progress 🖨️</div>
-        <p>We've received your signature. Your part is in the queue!</p>
-        <button onclick="location.reload()" style="background: #64748b;">Logout</button>
-    </div>
+<div id="request-section" class="card hidden">
+    <h2>New 3D Print Request</h2>
+    <input type="text" id="cust-name" placeholder="Project Name (e.g., Custom Bracket)">
+    <textarea id="cust-details" rows="4" placeholder="Describe materials, dimensions, infill %, quantity..."></textarea>
+    <button onclick="submitNewOrder()">Submit to JV 3D</button>
+    <button onclick="loadDashboard()" class="btn-secondary">Cancel</button>
+</div>
+
+<div id="signature-section" class="card hidden">
+    <h2 style="color: #4ade80;">Quote Accepted!</h2>
+    <p>JV 3D has approved this project. Please sign below to authorize production.</p>
+    <canvas id="sig-canvas"></canvas>
+    <button onclick="saveSignature()">Confirm & Sign</button>
+    <button onclick="signaturePad.clear()" class="btn-secondary">Clear Signature</button>
+    <button onclick="loadDashboard()" class="btn-secondary" style="margin-top: 10px; border:none;">Back to Dashboard</button>
 </div>
 
 <script>
-    // YOUR LIVE CREDENTIALS
+    // YOUR LIVE SUPABASE CREDENTIALS
     const SUPABASE_URL = 'https://ukznibgegakcauluammg.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVrem5pYmdlZ2FrY2F1bHVhbW1nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1MDg0MzMsImV4cCI6MjA5MDA4NDQzM30.NXkd9SAXc9eLHqz0f0uyTVcj65ImNlfWDqoGw8uJOOY';
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    let currentEmail = "";
+    let currentUser = null;
+    let currentSigningOrderId = null;
     const canvas = document.getElementById('sig-canvas');
     const signaturePad = new SignaturePad(canvas);
 
-    async function checkStatus() {
-        currentEmail = document.getElementById('user-email').value.trim();
-        if (!currentEmail) return alert("Please enter your email.");
+    // Check if user is already logged in on page load (Reads from localStorage)
+    window.onload = async () => {
+        const { data: { session } } = await _supabase.auth.getSession();
+        if (session) {
+            currentUser = session.user;
+            loadDashboard();
+        } else {
+            showSection('auth-section');
+        }
+    };
 
-        const { data, error } = await _supabase
-            .from('orders')
-            .select('*')
-            .eq('customer_email', currentEmail)
-            .maybeSingle();
+    // --- AUTHENTICATION ---
+    async function register() {
+        const email = document.getElementById('auth-email').value;
+        const password = document.getElementById('auth-password').value;
+        if (!email || !password) return alert("Enter email and password.");
 
-        hideAll();
-        if (!data) {
-            document.getElementById('request-section').classList.remove('hidden');
-        } else if (data.status === 'pending') {
-            alert("We're still reviewing your project. Check back later!");
-            document.getElementById('check-section').classList.remove('hidden');
-        } else if (data.status === 'accepted') {
-            document.getElementById('signature-section').classList.remove('hidden');
-            resizeCanvas();
-        } else if (data.status === 'finalized') {
-            document.getElementById('final-section').classList.remove('hidden');
+        const { data, error } = await _supabase.auth.signUp({ email, password });
+        if (error) alert(error.message);
+        else {
+            alert("Account created successfully!");
+            currentUser = data.user;
+            loadDashboard();
         }
     }
 
+    async function login() {
+        const email = document.getElementById('auth-email').value;
+        const password = document.getElementById('auth-password').value;
+        if (!email || !password) return alert("Enter email and password.");
+
+        const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+        if (error) alert("Login failed: " + error.message);
+        else {
+            currentUser = data.user;
+            loadDashboard();
+        }
+    }
+
+    async function logout() {
+        await _supabase.auth.signOut();
+        currentUser = null;
+        document.getElementById('logout-btn').classList.add('hidden');
+        document.getElementById('auth-email').value = '';
+        document.getElementById('auth-password').value = '';
+        showSection('auth-section');
+    }
+
+    // --- DASHBOARD ---
+    async function loadDashboard() {
+        showSection('dashboard-section');
+        document.getElementById('logout-btn').classList.remove('hidden');
+        const listDiv = document.getElementById('order-list');
+        listDiv.innerHTML = "<p>Loading your projects...</p>";
+
+        // Fetch orders. Because of RLS, Supabase only returns orders matching this user's email.
+        const { data: orders, error } = await _supabase
+            .from('orders')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) return listDiv.innerHTML = `<p style="color:#ef4444">Error: ${error.message}</p>`;
+       
+        if (!orders || orders.length === 0) {
+            listDiv.innerHTML = "<p>You have no active projects. Start one below!</p>";
+            return;
+        }
+
+        listDiv.innerHTML = ""; // Clear loading text
+        orders.forEach(order => {
+            let badgeHtml = "";
+
+            if (order.status === 'pending') {
+                badgeHtml = `<span class="badge pending">Reviewing</span>`;
+            } else if (order.status === 'accepted') {
+                badgeHtml = `<button class="badge accepted" onclick="openSignatureMode('${order.id}')">Needs Signature!</button>`;
+            } else if (order.status === 'finalized') {
+                badgeHtml = `<span class="badge finalized">Printing</span>`;
+            }
+
+            const date = new Date(order.created_at).toLocaleDateString();
+           
+            listDiv.innerHTML += `
+                <div class="order-item">
+                    <div class="order-info">
+                        <strong>${order.customer_name}</strong>
+                        <span>Submitted: ${date}</span>
+                    </div>
+                    <div>${badgeHtml}</div>
+                </div>
+            `;
+        });
+    }
+
+    // --- ORDER MANAGEMENT ---
     async function submitNewOrder() {
         const name = document.getElementById('cust-name').value;
         const details = document.getElementById('cust-details').value;
-        if(!name || !details) return alert("Fill out all fields.");
+        if(!name || !details) return alert("Please fill out both the project name and details.");
 
         const { error } = await _supabase.from('orders').insert([
-            { customer_name: name, customer_email: currentEmail, project_details: details }
+            { customer_name: name, customer_email: currentUser.email, project_details: details }
         ]);
        
         if (error) alert("Error: " + error.message);
         else {
-            alert("Request sent successfully!");
-            location.reload();
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-details').value = '';
+            loadDashboard();
         }
+    }
+
+    // --- SIGNATURE LOGIC ---
+    function openSignatureMode(orderId) {
+        currentSigningOrderId = orderId;
+        showSection('signature-section');
+        resizeCanvas();
     }
 
     async function saveSignature() {
         if (signaturePad.isEmpty()) return alert("Please provide a signature.");
-        const sigImage = signaturePad.toDataURL(); // Converts signature to text
+        const sigImage = signaturePad.toDataURL();
        
         const { error } = await _supabase.from('orders')
             .update({ status: 'finalized', signature_data: sigImage })
-            .eq('customer_email', currentEmail);
+            .eq('id', currentSigningOrderId);
            
         if (error) alert("Error saving: " + error.message);
-        else checkStatus();
+        else {
+            alert("Signature saved! Your project is moving to production.");
+            signaturePad.clear();
+            loadDashboard();
+        }
     }
 
-    function hideAll() {
-        ['check-section', 'request-section', 'signature-section', 'final-section'].forEach(id => {
+    // --- UTILITIES ---
+    function showSection(sectionId) {
+        ['auth-section', 'dashboard-section', 'request-section', 'signature-section'].forEach(id => {
             document.getElementById(id).classList.add('hidden');
         });
+        document.getElementById(sectionId).classList.remove('hidden');
     }
 
     function resizeCanvas() {

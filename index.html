@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Print Pro | Custom Fabrication</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+    <style>
+        :root { --primary: #2563eb; --bg: #f8fafc; --text: #1e293b; }
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .card { background: white; width: 100%; max-width: 450px; padding: 2rem; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); margin: 1rem; }
+        h1 { font-size: 1.5rem; margin-bottom: 0.5rem; text-align: center; color: var(--primary); }
+        p { font-size: 0.9rem; color: #64748b; margin-bottom: 1.5rem; text-align: center; }
+        input, textarea { width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+        button { width: 100%; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        button:hover { opacity: 0.9; }
+        .hidden { display: none; }
+        #sig-canvas { border: 2px dashed #cbd5e1; border-radius: 8px; margin-bottom: 1rem; width: 100%; height: 200px; background: #fff; touch-action: none; }
+        .status-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: bold; background: #dcfce7; color: #166534; margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>3D Print Pro</h1>
+   
+    <div id="check-section">
+        <p>Enter your email to start a new order or check status.</p>
+        <input type="email" id="user-email" placeholder="yourname@email.com">
+        <button onclick="checkStatus()">Enter Portal</button>
+    </div>
+
+    <div id="request-section" class="hidden">
+        <p>Tell us about your project. We'll send a quote shortly.</p>
+        <input type="text" id="cust-name" placeholder="Full Name">
+        <textarea id="cust-details" rows="4" placeholder="Model dimensions, material (PLA/PETG), infill %..."></textarea>
+        <button onclick="submitNewOrder()">Submit Request</button>
+    </div>
+
+    <div id="signature-section" class="hidden">
+        <div class="status-badge">Quote Accepted!</div>
+        <p>Please sign below to confirm your order and begin production.</p>
+        <canvas id="sig-canvas"></canvas>
+        <button onclick="saveSignature()">Confirm & Sign</button>
+        <button onclick="signaturePad.clear()" style="background: none; color: #64748b; margin-top: 5px; font-size: 0.8rem;">Clear Signature</button>
+    </div>
+
+    <div id="final-section" class="hidden">
+        <div class="status-badge">Printing in Progress 🖨️</div>
+        <p>We've received your signature. Your part is in the queue!</p>
+        <button onclick="location.reload()" style="background: #64748b;">Logout</button>
+    </div>
+</div>
+
+<script>
+    // YOUR LIVE CREDENTIALS
+    const SUPABASE_URL = 'https://ukznibgegakcauluammg.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVrem5pYmdlZ2FrY2F1bHVhbW1nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1MDg0MzMsImV4cCI6MjA5MDA4NDQzM30.NXkd9SAXc9eLHqz0f0uyTVcj65ImNlfWDqoGw8uJOOY';
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentEmail = "";
+    const canvas = document.getElementById('sig-canvas');
+    const signaturePad = new SignaturePad(canvas);
+
+    async function checkStatus() {
+        currentEmail = document.getElementById('user-email').value.trim();
+        if (!currentEmail) return alert("Please enter your email.");
+
+        const { data, error } = await _supabase
+            .from('orders')
+            .select('*')
+            .eq('customer_email', currentEmail)
+            .maybeSingle();
+
+        hideAll();
+        if (!data) {
+            document.getElementById('request-section').classList.remove('hidden');
+        } else if (data.status === 'pending') {
+            alert("We're still reviewing your project. Check back later!");
+            document.getElementById('check-section').classList.remove('hidden');
+        } else if (data.status === 'accepted') {
+            document.getElementById('signature-section').classList.remove('hidden');
+            resizeCanvas();
+        } else if (data.status === 'finalized') {
+            document.getElementById('final-section').classList.remove('hidden');
+        }
+    }
+
+    async function submitNewOrder() {
+        const name = document.getElementById('cust-name').value;
+        const details = document.getElementById('cust-details').value;
+        if(!name || !details) return alert("Fill out all fields.");
+
+        const { error } = await _supabase.from('orders').insert([
+            { customer_name: name, customer_email: currentEmail, project_details: details }
+        ]);
+       
+        if (error) alert("Error: " + error.message);
+        else {
+            alert("Request sent successfully!");
+            location.reload();
+        }
+    }
+
+    async function saveSignature() {
+        if (signaturePad.isEmpty()) return alert("Please provide a signature.");
+        const sigImage = signaturePad.toDataURL(); // Converts signature to text
+       
+        const { error } = await _supabase.from('orders')
+            .update({ status: 'finalized', signature_data: sigImage })
+            .eq('customer_email', currentEmail);
+           
+        if (error) alert("Error saving: " + error.message);
+        else checkStatus();
+    }
+
+    function hideAll() {
+        ['check-section', 'request-section', 'signature-section', 'final-section'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+    }
+
+    function resizeCanvas() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        canvas.getContext("2d").scale(ratio, ratio);
+    }
+</script>
+
+</body>
+</html>
